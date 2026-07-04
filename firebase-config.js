@@ -1,18 +1,23 @@
-// Firebase initialization (v10 modular SDK, loaded via CDN in index.html)
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// Firebase initialization (v10 compat SDK, loaded via <script> tags in index.html)
+// firebase, along with firebase.app/auth/firestore/analytics, is a global provided by the compat CDN scripts.
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDTvu_Qo0Sl_xc8n6wtGYcOY5aaxDCXfW0",
-  authDomain: "expense-tracker-private-2.firebaseapp.com",
-  projectId: "expense-tracker-private-2",
-  storageBucket: "expense-tracker-private-2.firebasestorage.app",
-  messagingSenderId: "396444887996",
-  appId: "1:396444887996:web:142e64c7a2e039bf4fd9b9"
+  apiKey: "AIzaSyAuRfKMyDR93GLkne7EjcLEBwSp9BnKqRk",
+  authDomain: "expensetrackerprivate-25f2c.firebaseapp.com",
+  projectId: "expensetrackerprivate-25f2c",
+  storageBucket: "expensetrackerprivate-25f2c.firebasestorage.app",
+  messagingSenderId: "77466844894",
+  appId: "1:77466844894:web:10686306c5f88061cacc4f",
+  measurementId: "G-8EFDD07WNN"
 };
 
-export const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-export const db = getFirestore(app);
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const googleProvider = new firebase.auth.GoogleAuthProvider();
+const db = firebase.firestore();
+
+// Analytics only works over http(s), not file:// — guard so local file testing doesn't throw.
+if (location.protocol !== "file:") {
+  try { firebase.analytics(); } catch (e) { /* analytics unavailable, ignore */ }
+}

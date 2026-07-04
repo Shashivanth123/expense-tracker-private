@@ -1,20 +1,4 @@
-import { auth, googleProvider, db } from "./firebase-config.js";
-import {
-  signInWithPopup,
-  signOut,
-  onAuthStateChanged,
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {
-  collection,
-  addDoc,
-  deleteDoc,
-  doc,
-  onSnapshot,
-  query,
-  where,
-  orderBy,
-  serverTimestamp,
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// Uses the global `auth`, `googleProvider`, `db` set up in firebase-config.js (Firebase compat SDK)
 
 const CATEGORY_COLORS = {
   Food: "#ff6b6b",
@@ -51,7 +35,7 @@ dateInput.valueAsDate = new Date();
 // ---------- Auth ----------
 googleBtn.addEventListener("click", async () => {
   try {
-    await signInWithPopup(auth, googleProvider);
+    await auth.signInWithPopup(googleProvider);
   } catch (err) {
     console.error(err);
     alert("Sign-in failed: " + err.message);
@@ -59,10 +43,10 @@ googleBtn.addEventListener("click", async () => {
 });
 
 logoutBtn.addEventListener("click", async () => {
-  await signOut(auth);
+  await auth.signOut();
 });
 
-onAuthStateChanged(auth, (user) => {
+auth.onAuthStateChanged((user) => {
   currentUser = user;
   if (unsubscribeExpenses) {
     unsubscribeExpenses();
@@ -84,18 +68,19 @@ onAuthStateChanged(auth, (user) => {
 
 // ---------- Firestore ----------
 function subscribeToExpenses(uid) {
-  const q = query(
-    collection(db, "expenses"),
-    where("uid", "==", uid),
-    orderBy("date", "desc")
-  );
-
-  unsubscribeExpenses = onSnapshot(q, (snapshot) => {
-    expenses = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-    renderAll();
-  }, (err) => {
-    console.error("Failed to load expenses:", err);
-  });
+  unsubscribeExpenses = db
+    .collection("expenses")
+    .where("uid", "==", uid)
+    .orderBy("date", "desc")
+    .onSnapshot(
+      (snapshot) => {
+        expenses = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAll();
+      },
+      (err) => {
+        console.error("Failed to load expenses:", err);
+      }
+    );
 }
 
 expenseForm.addEventListener("submit", async (e) => {
@@ -110,13 +95,13 @@ expenseForm.addEventListener("submit", async (e) => {
   if (!amount || amount <= 0 || !dateVal) return;
 
   try {
-    await addDoc(collection(db, "expenses"), {
+    await db.collection("expenses").add({
       uid: currentUser.uid,
       amount,
       category,
       note,
       date: dateVal, // stored as ISO date string (yyyy-mm-dd) for easy grouping
-      createdAt: serverTimestamp(),
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     });
     expenseForm.reset();
     dateInput.valueAsDate = new Date();
@@ -129,7 +114,7 @@ expenseForm.addEventListener("submit", async (e) => {
 async function deleteExpense(id) {
   if (!confirm("Delete this expense?")) return;
   try {
-    await deleteDoc(doc(db, "expenses", id));
+    await db.collection("expenses").doc(id).delete();
   } catch (err) {
     console.error(err);
     alert("Could not delete expense: " + err.message);
